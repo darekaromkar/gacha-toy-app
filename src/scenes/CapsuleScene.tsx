@@ -8,6 +8,7 @@ import {
   View,
 } from 'react-native';
 import CapsuleShell from '../components/CapsuleShell';
+import PhaseGuide from '../components/PhaseGuide';
 import { useCapsuleAnimation } from '../hooks/useCapsuleAnimation';
 
 type Props = {
@@ -16,8 +17,18 @@ type Props = {
 };
 
 export default function CapsuleScene({ colors, onOpen }: Props) {
-  const { dropY, scale, floatY, rotation, shadowScale, promptOpacity } =
-    useCapsuleAnimation();
+  const {
+    dropY,
+    scale,
+    floatY,
+    rotation,
+    shadowScale,
+    promptOpacity,
+    focusScale,
+    focusOpacity,
+    cueY,
+    cueScale,
+  } = useCapsuleAnimation();
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -25,32 +36,72 @@ export default function CapsuleScene({ colors, onOpen }: Props) {
         <View style={styles.orbLarge} />
         <View style={styles.orbMedium} />
         <View style={styles.orbSmall} />
-        <Text style={styles.ribbon}>Capsule ready</Text>
-        <Animated.Text style={[styles.caption, { opacity: promptOpacity }]}>
-          The toy ball popped out
-        </Animated.Text>
-        <Animated.Text style={[styles.prompt, { opacity: promptOpacity }]}>
-          Tap the capsule to open the surprise
-        </Animated.Text>
-        <Text style={[styles.miniSparkle, styles.miniSparkleLeft]}>⭐</Text>
-        <Text style={[styles.miniSparkle, styles.miniSparkleRight]}>💖</Text>
-        <Animated.View
-          style={[styles.shadow, { transform: [{ scaleX: shadowScale }] }]}
-        />
-        <Animated.View
-          style={{
-            transform: [
-              { translateY: dropY },
-              { translateY: floatY },
-              { rotate: rotation },
-              { scale },
-            ],
-          }}
-        >
-          <Pressable style={({ pressed }) => pressed && styles.capsulePressed} onPress={onOpen}>
-            <CapsuleShell colors={colors} />
-          </Pressable>
-        </Animated.View>
+
+        <PhaseGuide activePhase="capsule" />
+
+        <View style={styles.copyWrap}>
+          <Text style={styles.ribbon}>Pop!</Text>
+          <Animated.Text style={[styles.prompt, { opacity: promptOpacity }]}>
+            Tap the ball
+          </Animated.Text>
+        </View>
+
+        <View style={styles.stage}>
+          <Animated.View
+            style={[
+              styles.focusHalo,
+              {
+                opacity: focusOpacity,
+                transform: [{ scale: focusScale }],
+              },
+            ]}
+          />
+
+          <View style={styles.stageCard}>
+            <Text style={[styles.miniSparkle, styles.miniSparkleLeft]}>⭐</Text>
+            <Text style={[styles.miniSparkle, styles.miniSparkleRight]}>💖</Text>
+
+            <Animated.View
+              style={[
+                styles.cueBubble,
+                {
+                  opacity: promptOpacity,
+                  transform: [{ translateY: cueY }, { scale: cueScale }],
+                },
+              ]}
+            >
+              <Text style={styles.cueEmoji}>👇</Text>
+              <Text style={styles.cueEmoji}>✨</Text>
+            </Animated.View>
+
+            <Animated.View
+              style={[styles.shadow, { transform: [{ scaleX: shadowScale }] }]}
+            />
+
+            <Animated.View
+              style={{
+                transform: [
+                  { translateY: dropY },
+                  { translateY: floatY },
+                  { rotate: rotation },
+                  { scale },
+                ],
+              }}
+            >
+              <Pressable
+                style={({ pressed }) => [
+                  styles.capsuleButton,
+                  pressed && styles.capsulePressed,
+                ]}
+                onPress={onOpen}
+                accessibilityRole="button"
+                accessibilityLabel="Open the capsule"
+              >
+                <CapsuleShell colors={colors} />
+              </Pressable>
+            </Animated.View>
+          </View>
+        </View>
       </View>
     </SafeAreaView>
   );
@@ -64,21 +115,23 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#FFF6E8',
-    alignItems: 'center',
-    justifyContent: 'center',
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    paddingBottom: 24,
     overflow: 'hidden',
   },
   orbLarge: {
     position: 'absolute',
-    top: 86,
-    width: 280,
-    height: 280,
-    borderRadius: 140,
+    top: 110,
+    alignSelf: 'center',
+    width: 300,
+    height: 300,
+    borderRadius: 150,
     backgroundColor: '#FFE7F1',
   },
   orbMedium: {
     position: 'absolute',
-    bottom: 162,
+    bottom: 170,
     left: 20,
     width: 124,
     height: 124,
@@ -94,57 +147,92 @@ const styles = StyleSheet.create({
     borderRadius: 46,
     backgroundColor: '#FFF5BF',
   },
+  copyWrap: {
+    alignItems: 'center',
+    marginTop: 10,
+    marginBottom: 10,
+  },
   ribbon: {
-    position: 'absolute',
-    top: 92,
     backgroundColor: '#FF7EA6',
     color: '#FFFFFF',
-    fontSize: 14,
+    fontSize: 18,
     fontWeight: '900',
     letterSpacing: 0.6,
-    textTransform: 'uppercase',
-    paddingHorizontal: 16,
-    paddingVertical: 8,
+    paddingHorizontal: 18,
+    paddingVertical: 10,
     borderRadius: 999,
   },
-  caption: {
-    position: 'absolute',
-    top: 144,
-    fontSize: 16,
-    color: '#8C7983',
-    fontWeight: '700',
-    letterSpacing: 0.3,
-  },
   prompt: {
-    position: 'absolute',
-    top: 170,
-    fontSize: 28,
+    fontSize: 32,
     color: '#221A21',
     fontWeight: '900',
     textAlign: 'center',
-    paddingHorizontal: 34,
+    marginTop: 14,
+  },
+  stage: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  focusHalo: {
+    position: 'absolute',
+    width: 300,
+    height: 300,
+    borderRadius: 150,
+    backgroundColor: '#FFDFA2',
+  },
+  stageCard: {
+    width: '100%',
+    maxWidth: 360,
+    minHeight: 420,
+    borderRadius: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255,255,255,0.34)',
+    borderWidth: 2,
+    borderColor: 'rgba(255,255,255,0.7)',
   },
   miniSparkle: {
     position: 'absolute',
-    fontSize: 30,
+    fontSize: 28,
   },
   miniSparkleLeft: {
-    top: 214,
+    top: 68,
     left: 38,
     transform: [{ rotate: '-12deg' }],
   },
   miniSparkleRight: {
-    top: 226,
+    top: 84,
     right: 48,
     transform: [{ rotate: '12deg' }],
   },
+  cueBubble: {
+    position: 'absolute',
+    bottom: 42,
+    zIndex: 2,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 999,
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+    borderWidth: 2,
+    borderColor: '#FFD8E5',
+  },
+  cueEmoji: {
+    fontSize: 22,
+  },
   shadow: {
     position: 'absolute',
-    bottom: 226,
+    bottom: 110,
     width: 166,
     height: 32,
     borderRadius: 16,
     backgroundColor: 'rgba(104, 73, 85, 0.16)',
+  },
+  capsuleButton: {
+    padding: 10,
   },
   capsulePressed: {
     transform: [{ scale: 0.96 }],

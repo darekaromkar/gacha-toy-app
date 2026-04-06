@@ -43,9 +43,9 @@ export default function CollectionModal({
       <SafeAreaView style={styles.safeArea}>
         <View style={styles.header}>
           <View style={styles.headerCopy}>
-            <Text style={styles.title}>My Collection</Text>
+            <Text style={styles.title}>Toy Bag</Text>
             <Text style={styles.subtitle}>
-              {uniqueFound}/{items.length} unique items found
+              {uniqueFound + ' / ' + items.length} friends found
             </Text>
             <View style={styles.progressTrack}>
               <View
@@ -55,25 +55,31 @@ export default function CollectionModal({
           </View>
 
           <Pressable style={styles.doneButton} onPress={onClose}>
-            <Text style={styles.doneText}>Done</Text>
+            <Text style={styles.doneText}>Back</Text>
           </Pressable>
         </View>
 
-        <ScrollView contentContainerStyle={styles.content}>
+        <ScrollView
+          contentContainerStyle={styles.content}
+          showsVerticalScrollIndicator={false}
+        >
           <View style={styles.statsRow}>
             <View style={styles.statCard}>
+              <Text style={styles.statEmoji}>✨</Text>
               <Text style={styles.statValue}>{uniqueFound}</Text>
-              <Text style={styles.statLabel}>Unlocked</Text>
+              <Text style={styles.statLabel}>Found</Text>
             </View>
             <View style={styles.statCard}>
+              <Text style={styles.statEmoji}>❔</Text>
               <Text style={styles.statValue}>{items.length - uniqueFound}</Text>
               <Text style={styles.statLabel}>Mystery</Text>
             </View>
             <View style={styles.statCard}>
+              <Text style={styles.statEmoji}>🫧</Text>
               <Text style={styles.statValue}>
                 {Object.values(countMap).reduce((sum, count) => sum + count, 0)}
               </Text>
-              <Text style={styles.statLabel}>Total pulls</Text>
+              <Text style={styles.statLabel}>Plays</Text>
             </View>
           </View>
 
@@ -93,9 +99,8 @@ export default function CollectionModal({
             </View>
           ) : (
             <View style={styles.emptyPreview}>
-              <Text style={styles.emptyPreviewText}>
-                Tap a found item to preview it
-              </Text>
+              <Text style={styles.emptyPreviewEmoji}>🧸</Text>
+              <Text style={styles.emptyPreviewText}>Tap a toy to peek</Text>
             </View>
           )}
 
@@ -142,8 +147,8 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     justifyContent: 'space-between',
     paddingHorizontal: 20,
-    paddingTop: 8,
-    paddingBottom: 12,
+    paddingTop: 10,
+    paddingBottom: 14,
   },
   headerCopy: {
     flex: 1,
@@ -155,12 +160,13 @@ const styles = StyleSheet.create({
     color: '#1C1719',
   },
   subtitle: {
-    fontSize: 16,
+    fontSize: 17,
     color: '#6D6067',
     marginTop: 4,
+    fontWeight: '700',
   },
   progressTrack: {
-    height: 10,
+    height: 12,
     borderRadius: 999,
     backgroundColor: '#F0DDE5',
     marginTop: 12,
@@ -173,9 +179,9 @@ const styles = StyleSheet.create({
   },
   doneButton: {
     backgroundColor: '#F48FB1',
-    paddingHorizontal: 18,
-    paddingVertical: 10,
-    borderRadius: 16,
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    borderRadius: 18,
   },
   doneText: {
     color: '#FFFFFF',
@@ -184,12 +190,12 @@ const styles = StyleSheet.create({
   },
   content: {
     paddingHorizontal: 16,
-    paddingBottom: 30,
+    paddingBottom: 36,
   },
   statsRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginBottom: 16,
+    marginBottom: 18,
   },
   statCard: {
     width: '31.5%',
@@ -198,6 +204,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     backgroundColor: '#F8EEF3',
     alignItems: 'center',
+  },
+  statEmoji: {
+    fontSize: 22,
+    marginBottom: 6,
   },
   statValue: {
     fontSize: 22,
@@ -213,23 +223,30 @@ const styles = StyleSheet.create({
   previewCard: {
     borderRadius: 24,
     alignItems: 'center',
-    paddingVertical: 22,
+    paddingVertical: 24,
     paddingHorizontal: 16,
-    marginBottom: 16,
+    marginBottom: 18,
+    minHeight: 168,
+    justifyContent: 'center',
   },
   emptyPreview: {
     borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 26,
+    paddingVertical: 28,
     paddingHorizontal: 16,
-    marginBottom: 16,
+    marginBottom: 18,
     backgroundColor: '#F2ECEF',
+    minHeight: 168,
+  },
+  emptyPreviewEmoji: {
+    fontSize: 42,
+    marginBottom: 10,
   },
   emptyPreviewText: {
     fontSize: 16,
     color: '#7A6E74',
-    fontWeight: '600',
+    fontWeight: '700',
   },
   previewEmoji: {
     fontSize: 58,
@@ -259,7 +276,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     alignItems: 'center',
     marginBottom: 12,
-    minHeight: 140,
+    minHeight: 150,
+    borderWidth: 2,
+    borderColor: 'rgba(255,255,255,0.7)',
   },
   gridItemSelected: {
     borderWidth: 3,

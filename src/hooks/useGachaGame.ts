@@ -1,15 +1,33 @@
 import { useMemo, useState } from 'react';
 import { Vibration } from 'react-native';
-import { CAPSULE_COLORS, ITEMS } from '../data/items';
+import { CAPSULE_COLORS, ITEMS, REVEAL_VARIANTS } from '../data/items';
+import type { RevealVariant } from '../data/items';
 import type { Item } from '../types/item';
 
 type Phase = 'idle' | 'capsule' | 'reveal';
+
+function pickRandomDifferent<T>(items: T[], previous: T) {
+  if (items.length <= 1) {
+    return items[0];
+  }
+
+  let next = items[Math.floor(Math.random() * items.length)];
+
+  while (Object.is(next, previous)) {
+    next = items[Math.floor(Math.random() * items.length)];
+  }
+
+  return next;
+}
 
 export function useGachaGame() {
   const [phase, setPhase] = useState<Phase>('idle');
   const [currentItem, setCurrentItem] = useState<Item | null>(null);
   const [capsuleColors, setCapsuleColors] = useState<[string, string]>(
     CAPSULE_COLORS[0]
+  );
+  const [revealVariant, setRevealVariant] = useState<RevealVariant>(
+    REVEAL_VARIANTS[0]
   );
   const [collection, setCollection] = useState<string[]>([]);
   const [showCollection, setShowCollection] = useState(false);
@@ -32,11 +50,15 @@ export function useGachaGame() {
     Vibration.vibrate(12);
 
     const pickedItem = ITEMS[Math.floor(Math.random() * ITEMS.length)];
-    const pickedCapsule =
-      CAPSULE_COLORS[Math.floor(Math.random() * CAPSULE_COLORS.length)];
+    const pickedCapsule = pickRandomDifferent(CAPSULE_COLORS, capsuleColors);
+    const pickedRevealVariant = pickRandomDifferent(
+      REVEAL_VARIANTS,
+      revealVariant
+    );
 
     setCurrentItem(pickedItem);
     setCapsuleColors(pickedCapsule);
+    setRevealVariant(pickedRevealVariant);
     setPhase('capsule');
   };
 
@@ -64,6 +86,7 @@ export function useGachaGame() {
     phase,
     currentItem,
     capsuleColors,
+    revealVariant,
     countMap,
     uniqueFound,
     showCollection,

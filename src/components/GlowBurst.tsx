@@ -4,40 +4,63 @@ import { Animated, StyleSheet, View } from 'react-native';
 type Props = {
   opacity: Animated.Value;
   ringScale: Animated.Value;
+  glowOuterColor: string;
+  glowInnerColor: string;
+  ringColor: string;
+  centerSparkle: string;
+  centerSparkleColor: string;
 };
 
-export default function GlowBurst({ opacity, ringScale }: Props) {
+export default function GlowBurst({
+  opacity,
+  ringScale,
+  glowOuterColor,
+  glowInnerColor,
+  ringColor,
+  centerSparkle,
+  centerSparkleColor,
+}: Props) {
   return (
     <View style={styles.wrap}>
-      <Animated.View style={[styles.glowCircle, { opacity }]} />
+      <Animated.View
+        style={[styles.glowCircle, { opacity, backgroundColor: glowOuterColor }]}
+      />
       <Animated.View
         style={[
           styles.glowCircle,
           styles.glowCircleSmall,
-          { opacity, transform: [{ scale: ringScale }] },
+          {
+            opacity,
+            backgroundColor: glowInnerColor,
+            transform: [{ scale: ringScale }],
+          },
         ]}
       />
       <Animated.View
         style={[
           styles.ring,
           styles.ringLarge,
-          { opacity, transform: [{ scale: ringScale }] },
+          { opacity, borderColor: ringColor, transform: [{ scale: ringScale }] },
         ]}
       />
       <Animated.View
         style={[
           styles.ring,
           styles.ringSmall,
-          { opacity, transform: [{ scale: ringScale }] },
+          { opacity, borderColor: ringColor, transform: [{ scale: ringScale }] },
         ]}
       />
       <Animated.Text
         style={[
           styles.centerSparkle,
-          { opacity, transform: [{ scale: ringScale }] },
+          {
+            opacity,
+            color: centerSparkleColor,
+            transform: [{ scale: ringScale }],
+          },
         ]}
       >
-        ✨
+        {centerSparkle}
       </Animated.Text>
     </View>
   );
@@ -54,18 +77,14 @@ const styles = StyleSheet.create({
     width: 280,
     height: 280,
     borderRadius: 140,
-    backgroundColor: '#FFF0B8',
-    opacity: 0.6,
   },
   glowCircleSmall: {
     width: 170,
     height: 170,
     borderRadius: 85,
-    backgroundColor: '#FFF8DB',
   },
   ring: {
     position: 'absolute',
-    borderColor: '#FFE18B',
     borderWidth: 2,
   },
   ringLarge: {
@@ -81,6 +100,5 @@ const styles = StyleSheet.create({
   centerSparkle: {
     position: 'absolute',
     fontSize: 40,
-    color: '#FFD857',
   },
 });

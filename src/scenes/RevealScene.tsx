@@ -9,27 +9,22 @@ import {
   View,
 } from 'react-native';
 import GlowBurst from '../components/GlowBurst';
+import PhaseGuide from '../components/PhaseGuide';
 import SparkleField from '../components/SparkleField';
+import type { RevealVariant } from '../data/items';
 import { useRevealAnimation } from '../hooks/useRevealAnimation';
 import type { Item } from '../types/item';
 
 type Props = {
   item: Item;
+  variant: RevealVariant;
   isNewUnlock: boolean;
   onContinue: () => void;
 };
 
-const TAP_GOAL = 3;
-
-const ORBIT_TOYS = [
-  { top: 20, left: -18, icon: '⭐', backgroundColor: '#FFF3A8' },
-  { top: 54, right: -20, icon: '💖', backgroundColor: '#FFD3E8' },
-  { bottom: 52, left: -20, icon: '🌈', backgroundColor: '#DFF3FF' },
-  { bottom: 18, right: -16, icon: '✨', backgroundColor: '#FFE4B5' },
-] as const;
-
 export default function RevealScene({
   item,
+  variant,
   isNewUnlock,
   onContinue,
 }: Props) {
@@ -43,9 +38,12 @@ export default function RevealScene({
     rotate,
     spinRotate,
     emojiScale,
-  } = useRevealAnimation();
+    focusScale,
+    focusOpacity,
+    cueY,
+    cueScale,
+  } = useRevealAnimation(isNewUnlock);
 
-  const [tapCount, setTapCount] = useState(0);
   const [isCollecting, setIsCollecting] = useState(false);
 
   const popScale = useRef(new Animated.Value(1)).current;
@@ -60,7 +58,6 @@ export default function RevealScene({
   }, [isNewUnlock]);
 
   useEffect(() => {
-    setTapCount(0);
     setIsCollecting(false);
     popScale.setValue(1);
     charmScale.setValue(1);
@@ -72,38 +69,28 @@ export default function RevealScene({
 
   const helperText = useMemo(() => {
     if (isCollecting) {
-      return 'Putting your toy in the bag...';
+      return isNewUnlock ? 'Magic hug to the bag!' : 'Back to the bag!';
     }
 
-    if (tapCount === 0) {
-      return 'Tap the toy 3 times';
-    }
-
-    if (tapCount === 1) {
-      return 'Tap again!';
-    }
-
-    return 'One more tap!';
-  }, [isCollecting, tapCount]);
+    return isNewUnlock ? 'Tap your new toy!' : 'Tap your toy!';
+  }, [isCollecting, isNewUnlock]);
 
   const handleToyTap = () => {
     if (isCollecting) return;
 
-    const nextTapCount = tapCount + 1;
-    setTapCount(nextTapCount);
+    setIsCollecting(true);
+    Vibration.vibrate(isNewUnlock ? [0, 30, 30, 70] : 20);
 
-    if (nextTapCount < TAP_GOAL) {
-      Vibration.vibrate(18);
-
+    Animated.sequence([
       Animated.parallel([
         Animated.sequence([
           Animated.timing(popScale, {
-            toValue: 1.1,
-            duration: 170,
+            toValue: isNewUnlock ? 1.18 : 1.12,
+            duration: 180,
             useNativeDriver: true,
           }),
           Animated.spring(popScale, {
-            toValue: 1,
+            toValue: 1.02,
             friction: 6,
             tension: 100,
             useNativeDriver: true,
@@ -111,39 +98,19 @@ export default function RevealScene({
         ]),
         Animated.sequence([
           Animated.timing(charmScale, {
-            toValue: 1.18,
-            duration: 170,
+            toValue: isNewUnlock ? 1.34 : 1.18,
+            duration: 180,
             useNativeDriver: true,
           }),
           Animated.timing(charmScale, {
             toValue: 1,
-            duration: 280,
+            duration: 260,
             useNativeDriver: true,
           }),
         ]),
-      ]).start();
-
-      return;
-    }
-
-    setIsCollecting(true);
-    Vibration.vibrate([0, 40, 35, 70]);
-
-    Animated.sequence([
-      Animated.parallel([
-        Animated.timing(popScale, {
-          toValue: 1.16,
-          duration: 220,
-          useNativeDriver: true,
-        }),
-        Animated.timing(charmScale, {
-          toValue: 1.3,
-          duration: 220,
-          useNativeDriver: true,
-        }),
         Animated.sequence([
           Animated.timing(bagScale, {
-            toValue: 1.12,
+            toValue: isNewUnlock ? 1.2 : 1.12,
             duration: 180,
             useNativeDriver: true,
           }),
@@ -154,20 +121,21 @@ export default function RevealScene({
           }),
         ]),
       ]),
+      Animated.delay(isNewUnlock ? 320 : 240),
       Animated.parallel([
         Animated.timing(exitY, {
           toValue: 250,
-          duration: 760,
+          duration: isNewUnlock ? 760 : 680,
           useNativeDriver: true,
         }),
         Animated.timing(exitScale, {
           toValue: 0.28,
-          duration: 760,
+          duration: isNewUnlock ? 760 : 680,
           useNativeDriver: true,
         }),
         Animated.timing(exitOpacity, {
           toValue: 0,
-          duration: 680,
+          duration: isNewUnlock ? 660 : 560,
           useNativeDriver: true,
         }),
       ]),
@@ -181,33 +149,74 @@ export default function RevealScene({
   return (
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.container}>
-        <View style={styles.backgroundOrbPink} />
-        <View style={styles.backgroundOrbBlue} />
-        <View style={styles.backgroundOrbYellow} />
+        <View
+          style={[
+            styles.backgroundOrb,
+            styles.backgroundOrbPink,
+            { backgroundColor: variant.backgroundOrbs[0] },
+          ]}
+        />
+        <View
+          style={[
+            styles.backgroundOrb,
+            styles.backgroundOrbBlue,
+            { backgroundColor: variant.backgroundOrbs[1] },
+          ]}
+        />
+        <View
+          style={[
+            styles.backgroundOrb,
+            styles.backgroundOrbYellow,
+            { backgroundColor: variant.backgroundOrbs[2] },
+          ]}
+        />
 
-        <SparkleField opacity={sparkleOpacity} floatY={floatY} />
-        <GlowBurst opacity={glowOpacity} ringScale={ringScale} />
+        <SparkleField
+          opacity={sparkleOpacity}
+          floatY={floatY}
+          sparkles={variant.sparkles}
+        />
+        <GlowBurst
+          opacity={glowOpacity}
+          ringScale={ringScale}
+          glowOuterColor={variant.glowOuterColor}
+          glowInnerColor={variant.glowInnerColor}
+          ringColor={variant.ringColor}
+          centerSparkle={variant.centerSparkle}
+          centerSparkleColor={variant.centerSparkleColor}
+        />
+
+        <PhaseGuide activePhase="reward" />
 
         <View style={styles.copyWrap}>
           <Text style={styles.title}>
-            {isNewUnlock ? 'New toy!' : 'Toy found!'}
+            {isNewUnlock ? 'New friend!' : 'Friend again!'}
           </Text>
-          <Animated.Text style={[styles.helperText, { opacity: promptOpacity }]}>
-            {helperText}
-          </Animated.Text>
+          <Animated.View
+            style={[
+              styles.helperPill,
+              {
+                borderColor: variant.helperBorderColor,
+                opacity: promptOpacity,
+                transform: [{ translateY: cueY }, { scale: cueScale }],
+              },
+            ]}
+          >
+            <Text style={styles.helperEmoji}>{isCollecting ? '👜' : '👇'}</Text>
+            <Text style={styles.helperText}>{helperText}</Text>
+          </Animated.View>
         </View>
 
-        <View style={styles.progressDots}>
-          {Array.from({ length: TAP_GOAL }).map((_, index) => (
-            <View
-              key={index}
-              style={[
-                styles.progressDot,
-                index < tapCount && styles.progressDotFilled,
-              ]}
-            />
-          ))}
-        </View>
+        <Animated.View
+          style={[
+            styles.focusHalo,
+            {
+              backgroundColor: variant.focusHaloColor,
+              opacity: focusOpacity,
+              transform: [{ scale: focusScale }],
+            },
+          ]}
+        />
 
         <Animated.View
           style={[
@@ -218,22 +227,27 @@ export default function RevealScene({
             },
           ]}
         >
-          {ORBIT_TOYS.map((orbit, index) => (
+          {variant.orbitToys.map(({ icon, backgroundColor, ...orbit }, index) => (
             <Animated.View
-              key={index}
+              key={`${variant.id}-${index}`}
               style={[
                 styles.orbitBubble,
                 orbit,
-                { transform: [{ scale: charmScale }] },
+                {
+                  backgroundColor,
+                  transform: [{ scale: charmScale }],
+                },
               ]}
             >
-              <Text style={styles.orbitIcon}>{orbit.icon}</Text>
+              <Text style={styles.orbitIcon}>{icon}</Text>
             </Animated.View>
           ))}
 
           <Pressable
             style={({ pressed }) => [pressed && styles.toyPressed]}
             onPress={handleToyTap}
+            accessibilityRole="button"
+            accessibilityLabel={`Tap the ${item.name} toy`}
           >
             <Animated.View style={{ transform: [{ rotate: spinRotate }] }}>
               <Animated.View
@@ -241,6 +255,9 @@ export default function RevealScene({
                   styles.itemWrap,
                   {
                     backgroundColor: item.bgColor,
+                    borderColor: isNewUnlock
+                      ? 'rgba(255,255,255,0.82)'
+                      : 'rgba(255,255,255,0.56)',
                     transform: [
                       { translateY: floatY },
                       { rotate },
@@ -251,8 +268,9 @@ export default function RevealScene({
                 ]}
               >
                 <View style={styles.badge}>
+                  <Text style={styles.badgeEmoji}>{isNewUnlock ? '✨' : '💖'}</Text>
                   <Text style={styles.badgeText}>
-                    {isNewUnlock ? 'SHINY NEW' : 'PLAY AGAIN'}
+                    {isNewUnlock ? 'Brand new toy' : 'Yay again'}
                   </Text>
                 </View>
 
@@ -275,11 +293,35 @@ export default function RevealScene({
           </Pressable>
         </Animated.View>
 
+        <View style={styles.bagTrail}>
+          {Array.from({ length: isNewUnlock ? 4 : 3 }).map((_, index) => (
+            <View
+              key={index}
+              style={[
+                styles.bagTrailDot,
+                {
+                  backgroundColor: variant.bagTrailColor,
+                  opacity: 1 - index * 0.18,
+                },
+              ]}
+            />
+          ))}
+        </View>
+
         <Animated.View
-          style={[styles.bagPill, { transform: [{ scale: bagScale }] }]}
+          style={[
+            styles.bagPill,
+            isCollecting && styles.bagPillActive,
+            {
+              borderColor: isCollecting
+                ? variant.ringColor
+                : variant.helperBorderColor,
+              transform: [{ scale: bagScale }],
+            },
+          ]}
         >
           <Text style={styles.bagEmoji}>👜</Text>
-          <Text style={styles.bagText}>Bag</Text>
+          <Text style={styles.bagText}>{isCollecting ? 'Coming in!' : 'Bag'}</Text>
         </Animated.View>
       </View>
     </SafeAreaView>
@@ -296,38 +338,37 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFF7E9',
     alignItems: 'center',
     justifyContent: 'center',
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    paddingBottom: 24,
     overflow: 'hidden',
   },
-  backgroundOrbPink: {
+  backgroundOrb: {
     position: 'absolute',
+  },
+  backgroundOrbPink: {
     top: 70,
     left: -24,
     width: 190,
     height: 190,
     borderRadius: 95,
-    backgroundColor: '#FFE5EF',
   },
   backgroundOrbBlue: {
-    position: 'absolute',
     right: -28,
     top: 220,
     width: 150,
     height: 150,
     borderRadius: 75,
-    backgroundColor: '#DEF4FF',
   },
   backgroundOrbYellow: {
-    position: 'absolute',
     bottom: 150,
     left: -18,
     width: 138,
     height: 138,
     borderRadius: 69,
-    backgroundColor: '#FFF1A8',
   },
   copyWrap: {
-    position: 'absolute',
-    top: 94,
+    marginTop: 8,
     alignItems: 'center',
     paddingHorizontal: 24,
   },
@@ -338,35 +379,36 @@ const styles = StyleSheet.create({
     color: '#22141A',
     textAlign: 'center',
   },
+  helperPill: {
+    marginTop: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+    borderRadius: 999,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 2,
+  },
+  helperEmoji: {
+    fontSize: 20,
+  },
   helperText: {
     fontSize: 18,
-    lineHeight: 24,
     color: '#6C5963',
-    textAlign: 'center',
-    marginTop: 10,
-    fontWeight: '700',
+    fontWeight: '800',
   },
-  progressDots: {
+  focusHalo: {
     position: 'absolute',
-    top: 188,
-    flexDirection: 'row',
-    gap: 10,
-  },
-  progressDot: {
-    width: 16,
-    height: 16,
-    borderRadius: 8,
-    backgroundColor: '#F7DDE6',
-    borderWidth: 2,
-    borderColor: '#FFD6E4',
-  },
-  progressDotFilled: {
-    backgroundColor: '#FF87B7',
-    borderColor: '#FF87B7',
+    top: '34%',
+    width: 320,
+    height: 320,
+    borderRadius: 160,
   },
   cardOuter: {
     alignItems: 'center',
     justifyContent: 'center',
+    flex: 1,
   },
   orbitBubble: {
     position: 'absolute',
@@ -394,7 +436,6 @@ const styles = StyleSheet.create({
     paddingTop: 64,
     paddingBottom: 38,
     borderWidth: 4,
-    borderColor: 'rgba(255,255,255,0.62)',
     shadowColor: '#C0836E',
     shadowOpacity: 0.2,
     shadowRadius: 20,
@@ -404,15 +445,21 @@ const styles = StyleSheet.create({
   badge: {
     position: 'absolute',
     top: 18,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
     paddingHorizontal: 18,
     paddingVertical: 10,
     borderRadius: 999,
     backgroundColor: 'rgba(255,255,255,0.82)',
   },
+  badgeEmoji: {
+    fontSize: 14,
+  },
   badgeText: {
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '900',
-    letterSpacing: 1,
+    letterSpacing: 0.2,
     color: '#674551',
   },
   faceWrap: {
@@ -437,6 +484,17 @@ const styles = StyleSheet.create({
     color: '#1E1519',
     textAlign: 'center',
   },
+  bagTrail: {
+    position: 'absolute',
+    bottom: 140,
+    alignItems: 'center',
+    gap: 8,
+  },
+  bagTrailDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+  },
   bagPill: {
     position: 'absolute',
     bottom: 76,
@@ -448,7 +506,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 12,
     borderWidth: 2,
-    borderColor: '#FFE2EA',
+  },
+  bagPillActive: {
+    backgroundColor: '#FFF9E8',
   },
   bagEmoji: {
     fontSize: 22,

@@ -1,5 +1,5 @@
 import { StatusBar } from 'expo-status-bar';
-import React, { useEffect, useRef } from 'react';
+import React from 'react';
 import {
   Animated,
   Pressable,
@@ -8,6 +8,8 @@ import {
   Text,
   View,
 } from 'react-native';
+import PhaseGuide from '../components/PhaseGuide';
+import { useMachineIdleAnimation } from '../hooks/useMachineIdleAnimation';
 
 type Props = {
   uniqueFound: number;
@@ -31,48 +33,15 @@ export default function MachineScene({
   onSpin,
   onOpenBag,
 }: Props) {
-  const bobY = useRef(new Animated.Value(0)).current;
-  const glowOpacity = useRef(new Animated.Value(0.28)).current;
-
-  useEffect(() => {
-    const bobLoop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(bobY, {
-          toValue: -6,
-          duration: 2200,
-          useNativeDriver: true,
-        }),
-        Animated.timing(bobY, {
-          toValue: 0,
-          duration: 2200,
-          useNativeDriver: true,
-        }),
-      ])
-    );
-
-    const glowLoop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(glowOpacity, {
-          toValue: 0.48,
-          duration: 2400,
-          useNativeDriver: true,
-        }),
-        Animated.timing(glowOpacity, {
-          toValue: 0.28,
-          duration: 2400,
-          useNativeDriver: true,
-        }),
-      ])
-    );
-
-    bobLoop.start();
-    glowLoop.start();
-
-    return () => {
-      bobLoop.stop();
-      glowLoop.stop();
-    };
-  }, [bobY, glowOpacity]);
+  const {
+    bobY,
+    glowOpacity,
+    haloScale,
+    haloOpacity,
+    cueY,
+    cueScale,
+    knobScale,
+  } = useMachineIdleAnimation();
 
   const progressWidth = `${(uniqueFound / totalItems) * 100}%` as `${number}%`;
 
@@ -86,10 +55,9 @@ export default function MachineScene({
 
         <View style={styles.topBar}>
           <View style={styles.collectionCard}>
-            <Text style={styles.collectionLabel}>Collection</Text>
-            <Text style={styles.collectionValue}>
-              {uniqueFound}/{totalItems} toys found
-            </Text>
+            <Text style={styles.collectionLabel}>Toy friends</Text>
+            <Text style={styles.collectionValue}>{uniqueFound + ' / ' + totalItems}</Text>
+            <Text style={styles.collectionHint}>found</Text>
             <View style={styles.progressTrack}>
               <View style={[styles.progressFill, { width: progressWidth }]} />
             </View>
@@ -98,60 +66,112 @@ export default function MachineScene({
           <Pressable
             style={({ pressed }) => [styles.bagButton, pressed && styles.bagPressed]}
             onPress={onOpenBag}
+            accessibilityRole="button"
+            accessibilityLabel="Open toy bag"
           >
             <Text style={styles.bagEmoji}>👜</Text>
+            <Text style={styles.bagLabel}>Bag</Text>
           </Pressable>
         </View>
 
+        <PhaseGuide activePhase="machine" />
+
+        <View style={styles.heroCopy}>
+          <Text style={styles.title}>Toy Time</Text>
+          <Text style={styles.subtitle}>Tap the pink machine</Text>
+        </View>
+
         <View style={styles.center}>
-          <Text style={styles.title}>Gacha Toy Box</Text>
-          <Text style={styles.subtitle}>Tap the machine to get a surprise toy</Text>
-
-          <Pressable
-            style={({ pressed }) => [styles.machinePressable, pressed && styles.machinePressed]}
-            onPress={onSpin}
-          >
+          <View style={styles.machineStage}>
             <Animated.View
-              style={[styles.machineWrap, { transform: [{ translateY: bobY }] }]}
+              style={[
+                styles.machineHalo,
+                {
+                  opacity: haloOpacity,
+                  transform: [{ scale: haloScale }],
+                },
+              ]}
+            />
+
+            <Pressable
+              style={({ pressed }) => [
+                styles.machinePressable,
+                pressed && styles.machinePressed,
+              ]}
+              onPress={onSpin}
+              accessibilityRole="button"
+              accessibilityLabel="Spin the gacha machine"
             >
-              <View style={styles.machineTop} />
+              <View style={styles.machineFrame}>
+                <Animated.View
+                  style={[
+                    styles.tapCue,
+                    {
+                      transform: [{ translateY: cueY }, { scale: cueScale }],
+                    },
+                  ]}
+                >
+                  <Text style={styles.tapCueEmoji}>👆</Text>
+                  <Text style={styles.tapCueSparkle}>✨</Text>
+                </Animated.View>
 
-              <View style={styles.machine}>
-                <View style={styles.glass}>
-                  <View style={styles.glassShine} />
-                  <View style={styles.glassDot} />
+                <Animated.View
+                  style={[
+                    styles.machineWrap,
+                    { transform: [{ translateY: bobY }] },
+                  ]}
+                >
+                  <View style={styles.machineTop} />
 
-                  {TOY_BALLS.map(({ color, ...style }, index) => (
-                    <View
-                      key={index}
-                      style={[styles.toyBall, style, { backgroundColor: color }]}
-                    >
-                      <View style={styles.toyBallDot} />
+                  <View style={styles.machine}>
+                    <View style={styles.glass}>
+                      <View style={styles.glassShine} />
+                      <View style={styles.glassDot} />
+
+                      {TOY_BALLS.map(({ color, ...style }, index) => (
+                        <View
+                          key={index}
+                          style={[styles.toyBall, style, { backgroundColor: color }]}
+                        >
+                          <View style={styles.toyBallDot} />
+                        </View>
+                      ))}
                     </View>
-                  ))}
-                </View>
 
-                <View style={styles.body}>
-                  <View style={styles.panelRow}>
-                    <View style={styles.coinPanel}>
-                      <View style={styles.coinSlot} />
-                      <View style={styles.coinButton} />
-                    </View>
+                    <View style={styles.body}>
+                      <View style={styles.panelRow}>
+                        <View style={styles.coinPanel}>
+                          <View style={styles.coinSlot} />
+                          <View style={styles.coinButton} />
+                        </View>
 
-                    <View style={styles.handleWrap}>
-                      <View style={styles.handleStem} />
-                      <View style={styles.handleKnob} />
+                        <View style={styles.handleWrap}>
+                          <Animated.View
+                            style={[
+                              styles.handleGlow,
+                              {
+                                opacity: glowOpacity,
+                                transform: [{ scale: knobScale }],
+                              },
+                            ]}
+                          />
+                          <View style={styles.handleStem} />
+                          <Animated.View style={{ transform: [{ scale: knobScale }] }}>
+                            <View style={styles.handleKnob} />
+                          </Animated.View>
+                        </View>
+                      </View>
+
+                      <View style={styles.chuteWrap}>
+                        <View style={styles.chuteTop} />
+                        <View style={styles.chute} />
+                      </View>
                     </View>
                   </View>
-
-                  <View style={styles.chuteWrap}>
-                    <View style={styles.chuteTop} />
-                    <View style={styles.chute} />
-                  </View>
-                </View>
+                </Animated.View>
               </View>
-            </Animated.View>
-          </Pressable>
+            </Pressable>
+          </View>
         </View>
       </View>
     </SafeAreaView>
@@ -191,11 +211,11 @@ const styles = StyleSheet.create({
   },
   spotlight: {
     position: 'absolute',
-    top: 250,
+    top: 260,
     alignSelf: 'center',
-    width: 300,
-    height: 300,
-    borderRadius: 150,
+    width: 340,
+    height: 340,
+    borderRadius: 170,
     backgroundColor: '#FFE7A6',
   },
   topBar: {
@@ -205,10 +225,10 @@ const styles = StyleSheet.create({
   },
   collectionCard: {
     flex: 1,
-    backgroundColor: 'rgba(255,255,255,0.9)',
-    borderRadius: 24,
+    backgroundColor: 'rgba(255,255,255,0.92)',
+    borderRadius: 28,
     paddingHorizontal: 16,
-    paddingVertical: 14,
+    paddingVertical: 16,
     marginRight: 12,
     borderWidth: 2,
     borderColor: '#F9CFE1',
@@ -217,17 +237,22 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: '#8A727A',
     fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: 0.8,
+    letterSpacing: 0.3,
   },
   collectionValue: {
-    fontSize: 18,
+    fontSize: 26,
     color: '#2A1B22',
     fontWeight: '900',
-    marginTop: 4,
+    marginTop: 2,
+  },
+  collectionHint: {
+    fontSize: 14,
+    color: '#816873',
+    fontWeight: '700',
+    marginTop: 2,
   },
   progressTrack: {
-    height: 10,
+    height: 12,
     borderRadius: 999,
     backgroundColor: '#F8DCE8',
     marginTop: 10,
@@ -239,14 +264,15 @@ const styles = StyleSheet.create({
     backgroundColor: '#FF86B6',
   },
   bagButton: {
-    width: 62,
-    height: 62,
-    borderRadius: 31,
+    width: 72,
+    height: 72,
+    borderRadius: 24,
     backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 2,
     borderColor: '#F9D5E5',
+    gap: 2,
   },
   bagPressed: {
     transform: [{ scale: 0.95 }],
@@ -254,33 +280,87 @@ const styles = StyleSheet.create({
   bagEmoji: {
     fontSize: 28,
   },
+  bagLabel: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#855E6E',
+  },
+  heroCopy: {
+    alignItems: 'center',
+    marginBottom: 6,
+  },
   center: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
   title: {
-    fontSize: 40,
+    fontSize: 42,
     fontWeight: '900',
     color: '#29151E',
     textAlign: 'center',
   },
   subtitle: {
-    fontSize: 18,
+    fontSize: 20,
     color: '#654D59',
-    marginTop: 10,
-    marginBottom: 24,
+    marginTop: 8,
     textAlign: 'center',
-    paddingHorizontal: 20,
+    fontWeight: '700',
+  },
+  machineStage: {
+    flex: 1,
+    width: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  machineHalo: {
+    position: 'absolute',
+    width: 332,
+    height: 332,
+    borderRadius: 166,
+    backgroundColor: '#FFDFA2',
   },
   machinePressable: {
+    width: '100%',
     alignItems: 'center',
   },
   machinePressed: {
-    transform: [{ scale: 0.98 }],
+    transform: [{ scale: 0.985 }],
+  },
+  machineFrame: {
+    width: '100%',
+    maxWidth: 360,
+    borderRadius: 42,
+    paddingTop: 34,
+    paddingBottom: 46,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255,255,255,0.3)',
+    borderWidth: 2,
+    borderColor: 'rgba(255,255,255,0.65)',
   },
   machineWrap: {
     alignItems: 'center',
+  },
+  tapCue: {
+    position: 'absolute',
+    bottom: 8,
+    zIndex: 2,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    borderRadius: 999,
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 2,
+    borderColor: '#FFD3E3',
+  },
+  tapCueEmoji: {
+    fontSize: 22,
+  },
+  tapCueSparkle: {
+    fontSize: 20,
   },
   machineTop: {
     width: 228,
@@ -386,6 +466,13 @@ const styles = StyleSheet.create({
     height: 94,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  handleGlow: {
+    position: 'absolute',
+    width: 78,
+    height: 78,
+    borderRadius: 39,
+    backgroundColor: '#FFE89B',
   },
   handleStem: {
     position: 'absolute',

@@ -12,6 +12,7 @@ export default function HomeScreen() {
     phase,
     currentItem,
     capsuleColors,
+    revealVariant,
     countMap,
     uniqueFound,
     showCollection,
@@ -57,6 +58,7 @@ export default function HomeScreen() {
       {phase === 'reveal' && currentItem && (
         <RevealScene
           item={currentItem}
+          variant={revealVariant}
           isNewUnlock={isNewUnlock}
           onContinue={closeReveal}
         />
